@@ -678,94 +678,6 @@ def bowlmatchfactor(bowling, criteria):
     return bowling2.round(2)
 
 
-def find_peak_period_actual_runs(df, streak):
-    streak_length = streak
-    peak_period = []
-    min_fac = float("-inf")
-
-    # Convert to numpy arrays for faster iteration
-    runs = df["Runs"].values
-    wkts = df["Wkts"].values
-    balls = df["Balls"].values
-    run_diff = df["run_diff"].values
-    out_diff = df["out_diff"].values
-    ball_diff = df["ball_diff"].values
-
-    # For each starting position
-    for i in range(len(df) - streak_length + 1):
-        run_sum = runs[i : i + streak_length].sum()
-        out_sum = wkts[i : i + streak_length].sum()
-        ball_sum = balls[i : i + streak_length].sum()
-        run_diff_sum = run_diff[i : i + streak_length].sum()
-        out_diff_sum = out_diff[i : i + streak_length].sum()
-        ball_diff_sum = ball_diff[i : i + streak_length].sum()
-
-        # Avoid division by zero
-        if out_sum == 0 or out_diff_sum == 0:
-            continue
-
-        run_avg = run_sum / out_sum
-        mean_avg = run_diff_sum / out_diff_sum
-        fac = mean_avg / run_avg
-
-        # Update if we find a better (higher) fac
-        if fac > min_fac:
-            min_fac = fac
-            peak_period = df.index[i : i + streak_length]
-
-    return peak_period
-
-
-def find_lowest_average_200_wickets_with_leeway(df, wickets):
-    target_wickets = wickets
-    lowest_fac = float("-inf")
-    peak_period = []
-
-    # Pre-compute cumulative sums for faster window calculations
-    cumsum_wkts = df["Wkts"].cumsum()
-    cumsum_runs = df["Runs"].cumsum()
-    cumsum_out_diff = df["out_diff"].cumsum()
-    cumsum_run_diff = df["run_diff"].cumsum()
-
-    n = len(df)
-
-    # Use numpy arrays for faster iteration
-    wkts_arr = cumsum_wkts.values
-    runs_arr = cumsum_runs.values
-    out_diff_arr = cumsum_out_diff.values
-    run_diff_arr = cumsum_run_diff.values
-
-    for i in range(n):
-        # Binary search or vectorized search for end point where wickets >= target
-        # Calculate cumulative wickets from position i
-        wickets_from_i = wkts_arr - (wkts_arr[i - 1] if i > 0 else 0)
-
-        # Find first index where wickets >= target
-        valid_indices = np.where(wickets_from_i >= target_wickets)[0]
-
-        if len(valid_indices) == 0:
-            break  # No more valid streaks possible
-
-        j = valid_indices[0]
-
-        # Calculate sums for window [i, j]
-        wicket_sum = wkts_arr[j] - (wkts_arr[i - 1] if i > 0 else 0)
-        run_sum = runs_arr[j] - (runs_arr[i - 1] if i > 0 else 0)
-        out_diff = out_diff_arr[j] - (out_diff_arr[i - 1] if i > 0 else 0)
-        run_diff = run_diff_arr[j] - (run_diff_arr[i - 1] if i > 0 else 0)
-
-        if out_diff > 0:
-            bowling_avg = run_sum / wicket_sum
-            mean_avg = run_diff / out_diff
-            bowling_fac = mean_avg / bowling_avg
-
-            if bowling_fac > lowest_fac:
-                lowest_fac = bowling_fac
-                peak_period = df.index[i : j + 1]
-
-    return peak_period
-
-
 @st.cache_data
 def load_data(filename):
     data = pd.read_csv(filename, low_memory=False)
@@ -777,6 +689,7 @@ def main():
     choice0 = st.sidebar.selectbox("Batting Or Bowling:", ["Batting", "Bowling"])
     if choice0 == "Batting":
         data = load_data("entrypointstest.csv")
+        # data = load_data("Result_44.csv")
         factorchoice = st.sidebar.selectbox(
             "Select Match Factor by Team or Team and Opposition:",
             ["Team and Opposition", "Team"],
@@ -826,6 +739,7 @@ def main():
                 # "Overall",
                 # "Batting_Position",
                 "Host Country",
+                "Ground",
                 "Opposition",
                 "Season",
                 "year",
