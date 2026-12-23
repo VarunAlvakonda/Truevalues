@@ -56,6 +56,7 @@ def batadjstats(df, start_date, end_date):
     if choice4:
         filtered_data3 = filtered_data3[filtered_data3["Inns"].isin(choice4)]
 
+    print(filtered_data3.columns)
     df_match_totals = (
         filtered_data3.groupby(["New Batter", "Team", "year", "Batting_Position"])
         .agg(
